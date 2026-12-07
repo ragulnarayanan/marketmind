@@ -9,6 +9,7 @@ import re
 from langchain_openai import ChatOpenAI
 
 from config import GPT_SMART, OPENAI_API_KEY
+from utils import llm_text
 
 _llm = ChatOpenAI(model=GPT_SMART, temperature=0.1, api_key=OPENAI_API_KEY)
 
@@ -80,7 +81,7 @@ watch_price is a float price level to watch, or null"""
                 _llm.invoke,
                 [{"role": "user", "content": prompt}],
             )
-            content = response.content.strip()
+            content = llm_text(response)
             if not content:
                 continue
             content = re.sub(r"^```(?:json)?\s*\n?", "", content)

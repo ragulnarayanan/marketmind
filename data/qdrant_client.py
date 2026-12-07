@@ -36,6 +36,7 @@ def init_collections() -> None:
     _safe_create_index("news_articles", "has_url", PayloadSchemaType.BOOL)
     _safe_create_index("sec_filings", "ticker", "keyword")
     _safe_create_index("sec_filings", "filing_type", "keyword")
+    _safe_create_index("sec_filings", "filing_date", "keyword")
 
 
 def _safe_create_index(collection: str, field: str, schema_type: str) -> None:
@@ -115,21 +116,46 @@ def sec_chunks_exist(ticker: str, filing_type: str = "10-K") -> bool:
     return len(results) > 0
 
 
+def latest_filing_date(ticker: str, filing_type: str = "10-K") -> str | None:
+    """Newest filing_date stored for this ticker + form ("YYYY-MM-DD"), or None."""
+    flt = Filter(must=[
+        FieldCondition(key="ticker", match=MatchValue(value=ticker)),
+        FieldCondition(key="filing_type", match=MatchValue(value=filing_type)),
+    ])
+    dates: set[str] = set()
+    offset = None
+    while True:
+        points, offset = client.scroll(
+            "sec_filings",
+            scroll_filter=flt,
+            limit=1000,
+            offset=offset,
+            with_payload=["filing_date"],
+            with_vectors=False,
+        )
+        dates.update(p.payload["filing_date"] for p in points if p.payload.get("filing_date"))
+        if offset is None:
+            break
+    return max(dates) if dates else None
+
+
 def search_sec_chunks(
     query_vector: list[float],
     ticker: str,
     filing_type: str = "10-K",
     limit: int = 5,
+    filing_date: str | None = None,
 ) -> list[dict]:
+    must = [
+        FieldCondition(key="ticker", match=MatchValue(value=ticker)),
+        FieldCondition(key="filing_type", match=MatchValue(value=filing_type)),
+    ]
+    if filing_date:
+        must.append(FieldCondition(key="filing_date", match=MatchValue(value=filing_date)))
     results = client.query_points(
         "sec_filings",
         query=query_vector,
-        query_filter=Filter(
-            must=[
-                FieldCondition(key="ticker", match=MatchValue(value=ticker)),
-                FieldCondition(key="filing_type", match=MatchValue(value=filing_type)),
-            ]
-        ),
+        query_filter=Filter(must=must),
         limit=limit,
         with_payload=True,
     ).points

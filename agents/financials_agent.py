@@ -14,7 +14,7 @@ import yfinance as yf
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from config import GEMINI_FAST, GOOGLE_API_KEY
-from utils import parse_llm_json
+from utils import llm_text, parse_llm_json
 
 _llm = ChatGoogleGenerativeAI(
     model=GEMINI_FAST, temperature=0.1, google_api_key=GOOGLE_API_KEY
@@ -151,7 +151,7 @@ async def run_financials_agent(ticker: str) -> dict:
         messages = [{"role": "user", "content": f"{system}\n\n{user_content}"}]
 
         response = await asyncio.to_thread(_llm.invoke, messages)
-        raw    = response.content.strip()
+        raw    = llm_text(response)
         result = parse_llm_json(raw)
         result["raw_metrics"]   = metrics
         result["volume_spikes"] = spikes[:5]

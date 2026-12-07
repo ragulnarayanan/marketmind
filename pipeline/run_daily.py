@@ -100,7 +100,7 @@ async def generate_briefs_for_all_users(
     """
     async def _generate(uid: str) -> tuple[str, bool]:
         try:
-            await generate_daily_brief(uid)
+            await generate_daily_brief(uid, skip_fetch=True)
             return uid, True
         except Exception as e:
             log.error(f"  Brief failed for {uid[:8]}...: {e}")

@@ -13,6 +13,7 @@ from config import BRIEF_LOOKBACK_HOURS, GEMINI_PRO, GOOGLE_API_KEY, MACRO_RELEV
 from data.qdrant_client import search_news
 from utils.embeddings import embed_text
 from utils.sector_mapper import get_sectors_for_portfolio
+from utils import llm_text
 
 _llm = ChatGoogleGenerativeAI(
     model=GEMINI_PRO, temperature=0.1, google_api_key=GOOGLE_API_KEY
@@ -78,7 +79,7 @@ async def get_relevant_macro_news(
         messages = [{"role": "user", "content": f"{prompt}\n\nHeadlines:\n{headlines_text}"}]
 
         response = await asyncio.to_thread(_llm.invoke, messages)
-        raw = response.content.strip()
+        raw = llm_text(response)
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             if raw.startswith("json"):

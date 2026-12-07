@@ -8,7 +8,7 @@ from datetime import datetime
 from langchain_openai import ChatOpenAI
 
 from config import GPT_SMART, OPENAI_API_KEY
-from utils import parse_llm_json
+from utils import llm_text, parse_llm_json
 
 _llm = ChatOpenAI(model=GPT_SMART, temperature=0.2, api_key=OPENAI_API_KEY)
 
@@ -104,7 +104,7 @@ async def generate_portfolio_summary(
         ]
 
         response = await asyncio.to_thread(_llm.invoke, messages)
-        result   = parse_llm_json(response.content.strip())
+        result   = parse_llm_json(llm_text(response))
 
         return {
             "summary":         result.get("summary", ""),

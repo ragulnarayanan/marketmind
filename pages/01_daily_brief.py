@@ -6,7 +6,6 @@ import asyncio
 import base64
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from brief import generate_daily_brief
 from data.firestore_client import delete_todays_brief, get_todays_brief
@@ -208,6 +207,12 @@ if brief.get("empty"):
     st.info(brief["message"])
     st.stop()
 
+if brief.get("news_unavailable"):
+    st.warning(
+        "News is temporarily unavailable, so this brief covers prices, "
+        "macro headlines and price-based signals only. Reload later for the full brief."
+    )
+
 snapshot = brief.get("portfolio_snapshot", {})
 holdings = snapshot.get("holdings", [])
 total_market  = snapshot.get("total_market_value", 0)
@@ -241,7 +246,7 @@ with col_btn:
 
 if "audio_brief" in st.session_state:
     audio_b64 = base64.b64encode(st.session_state["audio_brief"]).decode()
-    components.html(f"""
+    st.iframe(f"""
     <style>
       * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }}
       body {{ background: transparent; }}

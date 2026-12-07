@@ -2,6 +2,28 @@ import json
 import re
 
 
+def llm_text(response) -> str:
+    """
+    Plain text of a LangChain chat response.
+
+    Newer langchain-google-genai returns Gemini output as a list of content
+    blocks ([{"type": "text", "text": ...}, ...], plus thinking signatures)
+    instead of a string, so .content.strip() breaks. Handle both.
+    """
+    content = getattr(response, "content", response)
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and block.get("type", "text") == "text":
+                parts.append(block.get("text", ""))
+        return "".join(parts).strip()
+    return str(content or "").strip()
+
+
 def parse_llm_json(text: str) -> dict:
     """
     Parse JSON from an LLM response that may be wrapped in markdown code fences

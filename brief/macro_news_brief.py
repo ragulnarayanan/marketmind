@@ -12,6 +12,7 @@ import feedparser
 from langchain_openai import ChatOpenAI
 
 from config import GPT_FAST, OPENAI_API_KEY
+from utils import llm_text
 
 _llm = ChatOpenAI(model=GPT_FAST, temperature=0, api_key=OPENAI_API_KEY)
 
@@ -151,7 +152,7 @@ If nothing scores 6+, return []"""
             _llm.invoke,
             [{"role": "user", "content": prompt}],
         )
-        content = response.content.strip()
+        content = llm_text(response)
         content = re.sub(r"^```(?:json)?\s*\n?", "", content)
         content = re.sub(r"\n?```\s*$", "", content)
         scored  = json.loads(content.strip())

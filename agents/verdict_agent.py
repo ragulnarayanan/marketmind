@@ -9,7 +9,7 @@ import json
 from langchain_openai import ChatOpenAI
 
 from config import GPT_SMART, OPENAI_API_KEY
-from utils import parse_llm_json
+from utils import llm_text, parse_llm_json
 
 _llm = ChatOpenAI(model=GPT_SMART, temperature=0.1, api_key=OPENAI_API_KEY)
 
@@ -48,7 +48,7 @@ async def run_verdict_agent(ticker: str, synthesis: dict) -> dict:
         ]
 
         response = await asyncio.to_thread(_llm.invoke, messages)
-        raw = response.content.strip()
+        raw = llm_text(response)
         return parse_llm_json(raw)
     except (json.JSONDecodeError, ValueError):
         return {
@@ -62,7 +62,7 @@ async def run_verdict_agent(ticker: str, synthesis: dict) -> dict:
             "time_horizon": "MEDIUM",
             "price_context": "",
             "disclaimer": "Not financial advice. Do your own research.",
-            "raw_response": response.content if "response" in dir() else "",
+            "raw_response": llm_text(response) if "response" in dir() else "",
         }
     except Exception as e:
         return {

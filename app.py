@@ -365,7 +365,6 @@ if AUTO_DEMO and not st.session_state.get("uid"):
         pass
 
 if not st.session_state.get("uid"):
-    import streamlit.components.v1 as _cv1
 
     # ── Same white-text + black-button overrides as home page ────────────────
     st.markdown("""
@@ -393,7 +392,7 @@ if not st.session_state.get("uid"):
 
     with col_l:
         # Same animated title as home page
-        _cv1.html("""<!DOCTYPE html>
+        st.iframe("""<!DOCTYPE html>
 <html><head>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -560,8 +559,7 @@ st.markdown("""
 
 top_left, top_right = st.columns([6, 1])
 with top_left:
-    import streamlit.components.v1 as _cv1
-    _cv1.html("""<!DOCTYPE html>
+    st.iframe("""<!DOCTYPE html>
 <html>
 <head>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap" rel="stylesheet">
@@ -781,8 +779,7 @@ with col2:
         st.switch_page("pages/02_stock_research.py")
 
 # ── Animated market chart footer ──────────────────────────────────────────────
-import streamlit.components.v1 as _components
-_components.html("""
+st.iframe("""
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { background: transparent; overflow: hidden; width: 100%; height: 100%; }

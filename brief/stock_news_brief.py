@@ -13,7 +13,7 @@ from qdrant_client.models import Direction, FieldCondition, Filter, MatchValue, 
 from config import GPT_FAST, OPENAI_API_KEY
 from data.news_fetcher import fetch_and_store_ticker_news
 from data.qdrant_client import client
-from utils import parse_llm_json
+from utils import llm_text, parse_llm_json
 
 _llm = ChatOpenAI(model=GPT_FAST, temperature=0.1, api_key=OPENAI_API_KEY)
 
@@ -131,7 +131,7 @@ async def summarize_stock_news_for_brief(
             {"role": "user", "content": f"Articles about {ticker}:\n{formatted}"},
         ]
         response = await asyncio.to_thread(_llm.invoke, messages)
-        result   = parse_llm_json(response.content.strip())
+        result   = parse_llm_json(llm_text(response))
 
         # Sources: scroll top-50 by recency, filter valid URLs in Python
         all_results, _ = client.scroll(
