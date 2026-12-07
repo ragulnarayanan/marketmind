@@ -32,6 +32,8 @@ jobs:
 
       - name: Run daily pipeline
         env:
+          # Repo root on the import path (the Dockerfile set PYTHONPATH=/app)
+          PYTHONPATH: ${{ github.workspace }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           NEWSAPI_KEY: ${{ secrets.NEWSAPI_KEY }}
