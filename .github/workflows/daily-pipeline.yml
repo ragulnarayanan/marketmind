@@ -1,0 +1,44 @@
+name: Daily pipeline
+
+# Replaces the Cloud Run Job + Cloud Scheduler (stopped when GCP billing was
+# disabled). Fetches news for TOP_50 + all user tickers into Qdrant, then
+# generates and stores each user's brief in Firestore.
+
+on:
+  schedule:
+    # 11:00 UTC Mon–Fri = 6 AM ET in winter (EST), 7 AM ET in summer (EDT).
+    # GitHub may start scheduled runs a few minutes late.
+    - cron: "0 11 * * 1-5"
+  workflow_dispatch: # allow manual runs from the Actions tab
+
+concurrency:
+  group: daily-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run daily pipeline
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          NEWSAPI_KEY: ${{ secrets.NEWSAPI_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          # Full service-account JSON; config.py writes it to a temp file
+          GCP_SERVICE_ACCOUNT_JSON: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+        run: python pipeline/run_daily.py
