@@ -16,37 +16,55 @@ from utils import llm_text
 
 _llm = ChatOpenAI(model=GPT_FAST, temperature=0, api_key=OPENAI_API_KEY)
 
+# Checked 2026-12-07. Removed: Reuters World/Business (feeds shut down, return
+# nothing) and WSJ Markets (frozen on 2025-01-27, kept serving stale stories).
 RSS_FEEDS = {
-    "Reuters World":    "https://feeds.reuters.com/reuters/worldnews",
-    "Reuters Business": "https://feeds.reuters.com/reuters/businessnews",
-    "BBC World":        "http://feeds.bbci.co.uk/news/world/rss.xml",
-    "WSJ Markets":      "https://feeds.a.dj.com/rss/RSSMarketsMain.xml",
-    "Oil Price":        "https://oilprice.com/rss/main",
-    "FT Markets":       "https://www.ft.com/markets?format=rss",
+    "CNBC Markets":  "https://www.cnbc.com/id/15839069/device/rss/rss.html",
+    "CNBC Economy":  "https://www.cnbc.com/id/20910258/device/rss/rss.html",
+    "MarketWatch":   "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+    "NYT Business":  "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml",
+    "FT Markets":    "https://www.ft.com/markets?format=rss",
+    "BBC World":     "http://feeds.bbci.co.uk/news/world/rss.xml",
+    "Oil Price":     "https://oilprice.com/rss/main",
 }
+
+MAX_AGE_HOURS = 48   # drop anything older, so a frozen feed can't leak old news
 
 
 def _fetch_rss_articles() -> list[dict]:
-    """Fetch latest articles from all RSS feeds. Never raises — skips failed feeds."""
+    """
+    Fetch recent articles from all RSS feeds, newest first.
+    Skips entries without a date or older than MAX_AGE_HOURS.
+    Never raises — skips failed feeds.
+    """
+    now = datetime.now(timezone.utc)
     articles = []
     for source_name, url in RSS_FEEDS.items():
         try:
             feed = feedparser.parse(url)
             for entry in feed.entries[:8]:
                 headline = entry.get("title", "").strip()
-                if not headline:
+                link     = entry.get("link", "")
+                parsed   = entry.get("published_parsed") or entry.get("updated_parsed")
+                if not headline or not link or not parsed:
+                    continue
+                published = datetime(*parsed[:6], tzinfo=timezone.utc)
+                if (now - published).total_seconds() > MAX_AGE_HOURS * 3600:
                     continue
                 articles.append({
                     "headline":     headline,
                     "description":  entry.get("summary", "")[:300],
-                    "url":          entry.get("link", ""),
+                    "url":          link,
                     "source_name":  source_name,
-                    "published_at": entry.get("published", ""),
+                    "published_at": published.strftime("%Y-%m-%d %H:%M UTC"),
+                    "_ts":          published.timestamp(),
                     "has_url":      True,
                     "source_type":  "rss",
                 })
         except Exception:
             continue
+    # Newest first, so the 40-headline cap in the prompt keeps the freshest news
+    articles.sort(key=lambda a: a.pop("_ts"), reverse=True)
     return articles
 
 
